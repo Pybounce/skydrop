@@ -25,6 +25,7 @@ builder.Services.AddSingleton(new CosmosClient(cosmosConnectionString, new Cosmo
 builder.Services.AddKeyedSingleton(CosmosContainerKeys.Metadata, (sp, _) => sp.GetRequiredService<Database>().GetContainer(builder.Configuration["Cosmos:FileMetadataContainerName"] ?? throw new InvalidOperationException("Cosmos:FileMetadataContainerName is not configured.")));
 builder.Services.AddKeyedSingleton(CosmosContainerKeys.Usage, (sp, _) => sp.GetRequiredService<Database>().GetContainer(builder.Configuration["Cosmos:UsageContainerName"] ?? throw new InvalidOperationException("Cosmos:UsageContainerName is not configured.")));
 
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IFileUploader, FileUploader>();
 builder.Services.AddSingleton<IFileDownloader, FileDownloader>();
 builder.Services.AddSingleton<IFileDb, BlobFileDb>();
@@ -44,6 +45,12 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(p => p.WithOrigins("https://skydrop.skybounce.io").WithHeaders("Content-Type", "X-File-Name").WithMethods("GET", "POST")));
+
+builder.Host.UseDefaultServiceProvider(o =>
+{
+    o.ValidateOnBuild = true;
+    o.ValidateScopes = true;
+});
 
 var app = builder.Build();
 
