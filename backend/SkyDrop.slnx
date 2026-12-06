@@ -1,4 +1,6 @@
 <Solution>
+  <Project Path="Skydrop.Analytics/Skydrop.Analytics.csproj" />
   <Project Path="SkyDrop.Api.Tests/SkyDrop.Api.Tests.csproj" />
   <Project Path="SkyDrop.Api/SkyDrop.Api.csproj" />
+  <Project Path="Skydrop.Events/Skydrop.Events.csproj" />
 </Solution>
