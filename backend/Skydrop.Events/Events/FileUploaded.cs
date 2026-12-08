@@ -7,6 +7,6 @@ public record FileUploaded
     public required DateTimeOffset StartedAt { get; init; }
     public required long DurationMs { get; init; }
     public required long Bytes { get; init; }
-    public required string Format { get; init; }
+    public string? ContentType { get; init; }
     public string? ClientCountry { get; init; }
 }
