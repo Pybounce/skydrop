@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using NSubstitute;
+using Skydrop.Events;
 using SkyDrop.Api.Data;
 using SkyDrop.Api.ServiceInterfaces;
 using SkyDrop.Api.Services;
@@ -24,6 +26,7 @@ public class FileUploaderTests
     private readonly IUsageLimiter _usageLimiter = Substitute.For<IUsageLimiter>();
     private readonly IFileMetadataDb _metadataDb = Substitute.For<IFileMetadataDb>();
     private readonly IKeyGenerator _keyGenerator = Substitute.For<IKeyGenerator>();
+    private readonly IEventService _eventService = Substitute.For<IEventService>();
     private readonly FileUploader _uploader;
 
     public FileUploaderTests() {
@@ -31,8 +34,10 @@ public class FileUploaderTests
         _usageLimiter.TryReserveUploadAsync(Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(true);
         _metadataDb.CreateAsync(Metadata, Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         _keyGenerator.GenerateKey().Returns(FileId);
+        _eventService.PublishAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<FileUploaded>(), Arg.Any<string>()).Returns(Task.CompletedTask);
+        _eventService.PublishAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<FileDownloaded>(), Arg.Any<string>()).Returns(Task.CompletedTask);
 
-        _uploader = new FileUploader(_fileDb, _usageLimiter, _keyGenerator, _metadataDb);
+        _uploader = new FileUploader(_fileDb, _usageLimiter, _keyGenerator, _metadataDb, _eventService);
     }
 
     [Fact]
