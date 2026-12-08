@@ -15,7 +15,7 @@ public class FileFunctions(ILogger<FileFunctions> logger)
     public Task HandleFileUploads([EventGridTrigger] CloudEvent e)
     {
         var data = e.Data?.ToObjectFromJson<FileUploaded>(Json) ?? throw new InvalidOperationException($"Event {e.Id} failed to convert to FileUploaded");
-        logger.LogInformation($"Uploaded file with id {data.FileId}");
+        logger.LogInformation("Uploaded file with id {file}", data.FileId);
         // store
         return Task.CompletedTask;
     }
@@ -24,7 +24,7 @@ public class FileFunctions(ILogger<FileFunctions> logger)
     public Task HandleFileDownloads([EventGridTrigger] CloudEvent e)
     {
         var data = e.Data?.ToObjectFromJson<FileDownloaded>(Json) ?? throw new InvalidOperationException($"Event {e.Id} failed to convert to FileDownloaded");
-        logger.LogInformation($"Downloaded file with id {data.FileId}");
+        logger.LogInformation("Downloaded file with id {fileId}", data.FileId);
         // store
         return Task.CompletedTask;
     }

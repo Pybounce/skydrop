@@ -3,7 +3,7 @@ name: Deploy API
 on:
   push:
     branches:
-      - master
+      - analytics
     paths:
       - "backend/SkyDrop.Api/**"
       - "backend/SkyDrop.Api.Tests/**"

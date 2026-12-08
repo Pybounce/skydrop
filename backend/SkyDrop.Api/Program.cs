@@ -3,6 +3,8 @@ using SkyDrop.Api.ServiceInterfaces;
 using SkyDrop.Api.Services;
 using Microsoft.Azure.Cosmos;
 using SkyDrop.Api.Data;
+using Azure.Messaging.EventGrid;
+using Azure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +23,12 @@ builder.Services.AddSingleton(new CosmosClient(cosmosConnectionString, new Cosmo
         PropertyNamingPolicy = CosmosPropertyNamingPolicy.CamelCase
     }
 }).GetDatabase(cosmosDatabaseName));
+
+var eventGridTopicEndpoint = builder.Configuration["EVENTGRID_TOPIC_ENDPOINT"] ?? throw new InvalidOperationException("Event grid topic endpoint not configured.");
+var eventGridTopicKey = builder.Configuration["EVENTGRID_TOPIC_KEY"] ?? throw new InvalidOperationException("Event grid topic key not configured.");
+
+builder.Services.AddSingleton(new EventGridPublisherClient(new Uri(eventGridTopicEndpoint), new AzureKeyCredential(eventGridTopicKey)));
+builder.Services.AddSingleton<IEventService, EventService>();
 
 builder.Services.AddKeyedSingleton(CosmosContainerKeys.Metadata, (sp, _) => sp.GetRequiredService<Database>().GetContainer(builder.Configuration["Cosmos:FileMetadataContainerName"] ?? throw new InvalidOperationException("Cosmos:FileMetadataContainerName is not configured.")));
 builder.Services.AddKeyedSingleton(CosmosContainerKeys.Usage, (sp, _) => sp.GetRequiredService<Database>().GetContainer(builder.Configuration["Cosmos:UsageContainerName"] ?? throw new InvalidOperationException("Cosmos:UsageContainerName is not configured.")));
