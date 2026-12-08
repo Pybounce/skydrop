@@ -20,9 +20,9 @@ public class EventService : IEventService
 
     public async Task PublishAsync<T>(string source, string type, T data, string? subject = null)
     {
-        var evnt = new CloudEvent(source, type, data) { Subject = subject };
         try
         {
+            var evnt = new CloudEvent(source, type, data) { Subject = subject };
             await _client.SendEventAsync(evnt);
         } 
         catch (Exception e)
