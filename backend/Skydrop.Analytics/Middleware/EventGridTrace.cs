@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Azure.Messaging;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Middleware;
+using Microsoft.Extensions.Logging;
 
 public class EventGridTrace : IFunctionsWorkerMiddleware
 {
@@ -9,20 +10,40 @@ public class EventGridTrace : IFunctionsWorkerMiddleware
 
     public async Task Invoke(FunctionContext context, FunctionExecutionDelegate next)
     {
+        var logger = context.GetLogger<EventGridTrace>();
+
+        var bindingTypes = string.Join(",", context.FunctionDefinition.InputBindings.Values.Select(b => b.Type));
         var trigger = context.FunctionDefinition.InputBindings.Values
             .FirstOrDefault(b => b.Type.Equals("eventGridTrigger", StringComparison.OrdinalIgnoreCase));
 
-        if (trigger is null) { await next(context); return; }
+        if (trigger is null)
+        {
+            logger.LogWarning("EGTRACE no eventGridTrigger found. Bindings: {Bindings}", bindingTypes);
+            await next(context);
+            return;
+        }
 
-        var input = await context.BindInputAsync<CloudEvent>(trigger);
-        var attrs = input.Value?.ExtensionAttributes;
+        string? tp = null, ts = null;
+        try
+        {
+            var input = await context.BindInputAsync<CloudEvent>(trigger);
+            var attrs = input.Value?.ExtensionAttributes;
+            tp = attrs?.TryGetValue("traceparent", out var a) == true ? a?.ToString() : null;
+            ts = attrs?.TryGetValue("tracestate", out var b) == true ? b?.ToString() : null;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "EGTRACE failed to read CloudEvent");
+        }
 
-        ActivityContext.TryParse(
-            attrs?.TryGetValue("traceparent", out var tp) == true ? tp as string : null,
-            attrs?.TryGetValue("tracestate", out var ts) == true ? ts as string : null,
-            out var parent);
-
+        var parsed = ActivityContext.TryParse(tp, ts, isRemote: true, out var parent);
         using var activity = Source.StartActivity(context.FunctionDefinition.Name, ActivityKind.Consumer, parent);
+
+        logger.LogWarning(
+            "EGTRACE fn={Fn} traceparent={Tp} parsed={Parsed} activity={Activity} current={Current}",
+            context.FunctionDefinition.Name, tp ?? "null", parsed,
+            activity?.Id ?? "null", Activity.Current?.Id ?? "null");
+
         await next(context);
     }
 }
