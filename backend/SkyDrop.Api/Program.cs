@@ -5,8 +5,14 @@ using Microsoft.Azure.Cosmos;
 using SkyDrop.Api.Data;
 using Azure.Messaging.EventGrid;
 using Azure;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+{
+    builder.Services.AddOpenTelemetry().UseAzureMonitor();
+}
 
 var blobConnectionString = builder.Configuration.GetConnectionString("FileStorage") ?? throw new InvalidOperationException("FileStorage connection string is not configured.");
 var blobContainerName = builder.Configuration["FileStorage:ContainerName"] ?? throw new InvalidOperationException("FileStorage:ContainerName is not configured.");
